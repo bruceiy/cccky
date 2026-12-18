@@ -1,0 +1,2 @@
+fe91e469f1a7aef4f4161d4a3fb6f15e55bc8edba926694449cd3945d488f7a8  cccky-Codex-HUD.exe
+4fa914864a216417ca382d9011d4f17003bdbdc534de6a7511c17bb590d45d3a  cccky-Codex-Setup.exe

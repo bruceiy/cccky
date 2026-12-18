@@ -1,0 +1,20 @@
+{
+  "name": "local-usage-tools",
+  "interface": {
+    "displayName": "Local Usage Tools"
+  },
+  "plugins": [
+    {
+      "name": "codex-usage-hud",
+      "source": {
+        "source": "local",
+        "path": "./plugins/codex-usage-hud"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Developer Tools"
+    }
+  ]
+}

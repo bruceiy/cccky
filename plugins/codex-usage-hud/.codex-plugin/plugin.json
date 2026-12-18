@@ -1,0 +1,42 @@
+{
+  "name": "codex-usage-hud",
+  "version": "0.1.6",
+  "description": "Live token throughput, cache-hit rate, TTFT and context occupancy for Codex sessions, read from the local session rollouts. Ships a stats CLI, an in-conversation dashboard and an always-on-top desktop HUD.",
+  "author": {
+    "name": "cccky"
+  },
+  "license": "MIT",
+  "keywords": [
+    "usage",
+    "tokens",
+    "tokens-per-second",
+    "ttft",
+    "cache-hit",
+    "context-window",
+    "telemetry",
+    "hud",
+    "statusline"
+  ],
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "Usage HUD",
+    "shortDescription": "Token 速率 · 缓存命中 · 上下文占用",
+    "longDescription": "把 DeepSeek Harness 风格的会话统计搬到 Codex：每秒 token 速率、首 token 延迟、缓存命中率、上下文占用、按轮次明细。数据全部来自本机 ~/.codex/sessions 里的 rollout 文件，不联网、不上报。包含命令行工具、会话内看板，以及一个常驻置顶的桌面悬浮条。",
+    "developerName": "cccky",
+    "category": "Developer Tools",
+    "capabilities": [
+      "Read",
+      "Interactive"
+    ],
+    "logo": "./assets/logo.svg",
+    "logoDark": "./assets/logo-dark.svg",
+    "composerIcon": "./assets/logo.svg",
+    "defaultPrompt": [
+      "看一下我这次会话的 token 速率和缓存命中率",
+      "把当前会话的缓存命中率画成一个看板",
+      "打开用量悬浮条"
+    ],
+    "brandColor": "#4D6BFE",
+    "screenshots": []
+  }
+}

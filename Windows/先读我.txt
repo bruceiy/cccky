@@ -1,0 +1,13 @@
+﻿cccky Codex 悬浮窗 V3.1.6
+
+请先解压。下面两个程序任选其一，不需要同时运行。
+
+直接使用    双击 cccky-Codex-HUD.exe
+安装使用    双击 cccky-Codex-Setup.exe
+
+需要 Windows 10 / 11 和 .NET Framework 4.8。
+请在当前电脑上打开 Codex 并开始一次本地任务，悬浮条会自动读取当前用户的会话数据。
+按 Ctrl + Alt + U 显示或隐藏。右键打开看板或设置。
+若显示“索引模式”，表示本地详细日志暂时不可读，程序会自动重试。
+
+更多说明请查看项目根目录 README.md。
