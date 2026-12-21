@@ -60,6 +60,9 @@ namespace CcckyHud
             Contains(html, "id=\"tok\"", "token totals hook must remain available");
             Contains(html, "id=\"turns\"", "round detail must remain available");
             Contains(html, "id=\"sessions\"", "recent-session history must remain available");
+            Contains(html, "r.totalTokens", "history has token totals");
+            Contains(html, "总 Token", "total column");
+            Contains(html, "table-layout:fixed", "history fits the screen");
             Contains(html, "session.title", "dashboard must display the formal task name");
             Contains(html, "r.title", "history list must display formal task names");
             DoesNotContain(html, "fonts.googleapis.com", "dashboard must not load remote fonts");

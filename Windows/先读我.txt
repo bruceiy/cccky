@@ -1,9 +1,11 @@
-﻿cccky Codex 悬浮窗 V3.1.6
+﻿cccky Codex 悬浮窗 V3.1.7
 
 请先解压。下面两个程序任选其一，不需要同时运行。
 
 直接使用    双击 cccky-Codex-HUD.exe
 安装使用    双击 cccky-Codex-Setup.exe
+
+从 V3.1.7 起，右键悬浮窗或托盘图标可检查更新。启动后和运行期间每 12 小时向 GitHub 检查新版，确认后下载并重启。
 
 需要 Windows 10 / 11 和 .NET Framework 4.8。
 请在当前电脑上打开 Codex 并开始一次本地任务，悬浮条会自动读取当前用户的会话数据。

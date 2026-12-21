@@ -47,7 +47,14 @@ namespace CcckyHud
         static string FullId(string path)
         {
             string name=System.IO.Path.GetFileNameWithoutExtension(path);
-            return name.StartsWith("rollout-",StringComparison.Ordinal) && name.Length>28 ? name.Substring(28) : "";
+            if (!name.StartsWith("rollout-",StringComparison.Ordinal) || name.Length <= 28) return "";
+            string id = name.Substring(28);
+            // Some desktop rollouts append a second UUID. ReadRow still verifies the session_meta ID.
+            Guid session, suffix;
+            if (id.Length == 73 && id[36] == '_' && Guid.TryParseExact(id.Substring(0,36), "D", out session)
+                && Guid.TryParseExact(id.Substring(37), "D", out suffix))
+                return id.Substring(0,36);
+            return id;
         }
         static SessionRow ReadRow(RolloutFile file)
         {
@@ -65,12 +72,18 @@ namespace CcckyHud
 
         public static List<SessionRow> Recent(int limit, string currentPath)
         {
-            var rows=new List<SessionRow>();
-            foreach(var file in Sessions.List())
-            {
-                if(rows.Count>=limit)break;
-                rows.Add(ReadRow(file));
-            }
+            int page = 1, pages;
+            return Page(limit, ref page, out pages);
+        }
+
+        public static List<SessionRow> Page(int limit, ref int page, out int pages)
+        {
+            var files = Sessions.List();
+            var rows = new List<SessionRow>();
+            pages = Math.Max(1, (files.Count + limit - 1) / limit);
+            page = Math.Max(1, Math.Min(page, pages));
+            for (int i = (page - 1) * limit; i < files.Count && rows.Count < limit; i++)
+                rows.Add(ReadRow(files[i]));
             return rows;
         }
 

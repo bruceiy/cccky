@@ -44,7 +44,9 @@ function makeDom() {
       return nodes.get(id);
     },
     // The recent-sessions table wires click handlers through querySelectorAll.
-    querySelectorAll() {
+    body: { classList: { toggle() {}, contains() { return false; } } },
+    querySelectorAll(selector) {
+      if (selector === '#nav3 button') return [{dataset:{tab:'live'},textContent:'实时监控',setAttribute(){}}];
       return [];
     },
   };
@@ -54,7 +56,7 @@ function makeDom() {
 function loadScript(html) {
   const match = html.match(/<script>([\s\S]*?)<\/script>/);
   if (!match) throw new Error('no inline <script> block');
-  return match[1];
+  return Array.from(html.matchAll(/<script>([\s\S]*?)<\/script>/g), m => m[1]).join('\n;\n');
 }
 
 async function renderPage(name, path, statusPath) {
@@ -77,7 +79,7 @@ async function renderPage(name, path, statusPath) {
         id: 'history-session', cwd: 'C:\\fake\\proj', ageMs: 60000, sizeBytes: 1024,
         current: false, ok: true, model: 'fake-model', effort: 'high', turns: 2, steps: 9,
         llmMs: 45000, toolMs: 3000, ttftAvgMs: 1500, tokensPerSecond: 42.5,
-        cacheHitPercent: 88, contextPercent: 12, inputTokens: 1000, outputTokens: 500,
+        cacheHitPercent: 88, contextPercent: 12, inputTokens: 1000, outputTokens: 500, totalTokens: 1500,
         line: 'fake line',
       },
     ],
@@ -95,6 +97,7 @@ async function renderPage(name, path, statusPath) {
 
   const sandbox = {
     document: dom.document,
+    location: {hash:''}, addEventListener() {}, scrollTo() {},
     console,
     JSON,
     Math,
@@ -179,7 +182,7 @@ async function renderPage(name, path, statusPath) {
   if (name === 'compact' && text('statusLabel').includes('实时推送中断')) {
     throw new Error('compact view stayed disconnected after a stale but live stream event');
   }
-  if (name === 'dashboard' && !text('connectionText').includes('本机 HUD 已连接')) {
+  if (name === 'dashboard' && text('connectionText') !== '已连接') {
     throw new Error('dashboard did not clear reconnect state after EventSource resumed');
   }
   if (snapshot.ok) {
@@ -205,6 +208,7 @@ async function renderPage(name, path, statusPath) {
       }
       if (text('tok').indexOf('/') < 0) throw new Error('#tok was not populated');
       const rows = inner('sessions');
+      if (!rows.includes('1,500') || !rows.includes('12%')) throw new Error('session total or context missing');
       if (!rows.includes('history-session')) {
         throw new Error('#sessions (recent session list) was not populated; got ' + JSON.stringify(rows.slice(0, 120)));
       }

@@ -36,6 +36,30 @@ namespace CcckyHud
                 LogError(e.ExceptionObject as Exception);
             };
 
+            int parentId;
+            if (args.Length == 2 && args[0] == "--after-update" && int.TryParse(args[1], out parentId) && parentId > 0)
+            {
+                HideConsoleForGui();
+                try
+                {
+                    using (var parent = System.Diagnostics.Process.GetProcessById(parentId))
+                        parent.WaitForExit(15000);
+                }
+                catch (ArgumentException) { } // Previous process has exited.
+                catch (System.ComponentModel.Win32Exception) { }
+                try
+                {
+                    string installed = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                        "Programs", "cccky-codex-hud", "cccky codex悬浮窗.exe");
+                    if (string.Equals(installed, Application.ExecutablePath, StringComparison.OrdinalIgnoreCase))
+                        using (var key = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(
+                            @"Software\Microsoft\Windows\CurrentVersion\Uninstall\cccky-codex-hud", true))
+                            if (key != null) key.SetValue("DisplayVersion", HudUpdate.Current.ToString(3));
+                }
+                catch (Exception ex) { Log.Line("Update display version: " + ex.Message); }
+                args = new string[0];
+            }
+
             Options o;
             try { o = Options.Parse(args); }
             catch (Exception ex)

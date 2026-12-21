@@ -121,7 +121,9 @@ namespace CcckyHud
                 }
                 else if (path == "/api/sessions")
                 {
-                    Send(ns, "200 OK", "application/json; charset=utf-8", SessionsJson(12));
+                    int page;
+                    int.TryParse(QueryValue(query, "page"), out page);
+                    Send(ns, "200 OK", "application/json; charset=utf-8", SessionsJson(12, page));
                 }
                 else if (path == "/api/session")
                 {
@@ -166,12 +168,13 @@ namespace CcckyHud
         /// Recent sessions with their key metrics: this is the comparison view.
         /// Metrics come from the cache, so only the first load is expensive.
         /// </summary>
-        string SessionsJson(int limit)
+        string SessionsJson(int limit, int page)
         {
             string currentPath = _state.CurrentPath;
-            List<SessionRow> rows = SessionLibrary.Recent(limit, currentPath);
+            int pages;
+            List<SessionRow> rows = SessionLibrary.Page(limit, ref page, out pages);
             System.Text.StringBuilder b = new System.Text.StringBuilder(4096);
-            b.Append("{\"ok\":true,\"current\":\"").Append(Json.Escape(currentPath ?? "")).Append("\",\"rows\":[");
+            b.Append("{\"ok\":true,\"page\":").Append(page).Append(",\"pages\":").Append(pages).Append(",\"current\":\"").Append(Json.Escape(currentPath ?? "")).Append("\",\"rows\":[");
             long now = HudState.NowMs();
             for (int i = 0; i < rows.Count; i++)
             {
@@ -203,6 +206,7 @@ namespace CcckyHud
                 b.Append("\"contextPercent\":").Append(m.ContextPercent.HasValue
                     ? m.ContextPercent.Value.ToString(System.Globalization.CultureInfo.InvariantCulture) : "null").Append(',');
                 b.Append("\"inputTokens\":").Append(m.BilledInputTokens).Append(',');
+                b.Append("\"totalTokens\":").Append(m.Totals.TotalTokens).Append(',');
                 b.Append("\"outputTokens\":").Append(m.Totals.OutputTokens).Append(',');
                 b.Append("\"line\":\"").Append(Json.Escape(Fmt.StatsLine(m, true))).Append("\"}");
             }
@@ -357,8 +361,7 @@ namespace CcckyHud
             ".rate-value{font-size:48px}.context-panel{padding-right:2px}.metric-row{grid-template-columns:repeat(2,minmax(0,1fr))}" +
             ".metric:last-child{grid-column:1/-1;border-left:0;padding-left:0;padding-top:11px}.metric:nth-child(2){padding-left:14px}" +
             ".metric{padding-top:11px}.section-head{align-items:flex-start}h1{font-size:18px}" +
-            "#sessions th:nth-child(2),#sessions td:nth-child(2),#sessions th:nth-child(4),#sessions td:nth-child(4){display:none}" +
-            "#sessions table{min-width:520px}#turns table{min-width:640px}}" +
+            "#turns table{min-width:640px}}" +
             "@media(max-width:370px){.connection{display:none}.metric-value{font-size:15px}.rate-value{font-size:42px}}" +
             "@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation:none!important;transition:none!important}}";
 
@@ -394,7 +397,7 @@ namespace CcckyHud
             b.Append("<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">");
             b.Append("<title>Codex 用量看板</title><style>").Append(Style).Append("</style></head><body>");
             b.Append("<header class=\"masthead\"><div class=\"mast-top\"><div><div class=\"brand-kicker\">");
-            b.Append("<span class=\"brand-mark\"></span>CCCKY  /  CODEX   3.1.6</div>");
+            b.Append("<span class=\"brand-mark\"></span>CCCKY  /  CODEX   3.1.7</div>");
             b.Append("<h1><span id='pageName'>实时监控</span> <span id=\"build\">构建 ").Append(BuildStamp()).Append("</span></h1></div>");
             b.Append("<div id=\"connection\" class=\"connection reconnecting\" role=\"status\" aria-live=\"polite\">");
             b.Append("<span class=\"connection-mark\" aria-hidden=\"true\"></span><span id=\"connectionText\">正在连接本机 HUD…</span></div></div>");
@@ -428,9 +431,9 @@ namespace CcckyHud
               <svg id='spark' viewBox='0 0 720 68' preserveAspectRatio='none' style='width:100%;height:72px'></svg></section>");
             b.Append("<section class=\"section\"><div class=\"section-head\"><h2>最近会话");
             b.Append(" <span class=\"hint\" id=\"sessionsHint\"></span></h2><button id=\"back\" class=\"mini\" type=\"button\">返回当前会话</button></div>");
-            b.Append("<div class=\"table-wrap\"><table id=\"sessionsTable\"><thead><tr><th>会话</th><th>工作目录</th><th>距今</th><th>模型</th>");
-            b.Append("<th>步数</th><th>tok/s</th><th>缓存</th><th>上下文</th><th>输出</th></tr></thead>");
-            b.Append("<tbody id=\"sessions\"><tr><td colspan=\"9\" class=\"empty-cell\">正在读取历史会话…</td></tr></tbody></table></div></section>");
+            b.Append("<div class=\"table-wrap\"><table id=\"sessionsTable\"><thead><tr><th>会话 / 工作目录</th><th>模型</th>");
+            b.Append("<th>步数</th><th>tok/s</th><th>缓存</th><th>上下文</th><th>输出</th><th>总 Token</th></tr></thead>");
+            b.Append("<tbody id=\"sessions\"><tr><td colspan=\"8\" class=\"empty-cell\">正在读取历史会话…</td></tr></tbody></table></div><div id='pager' hidden><button id='prevPage' class='mini' type='button'>上一页</button><span id='pageCount' aria-live='polite'></span><button id='nextPage' class='mini' type='button'>下一页</button></div></section>");
             b.Append("<section class=\"section\"><div class=\"section-head\"><h2>按轮次</h2></div>");
             b.Append("<div class=\"table-wrap\"><table><thead><tr><th>轮次</th><th>步数</th><th>LLM</th><th>工具</th><th>TTFT</th>");
             b.Append("<th>tok/s</th><th>缓存</th><th>输出</th><th class=\"barcell\">相对速率</th></tr></thead>");
@@ -458,7 +461,7 @@ namespace CcckyHud
             b.Append("$('ctx').innerHTML=esc(s.display.context)+'<span class=\"unit\">%</span>';$('ctxNote').textContent=s.display.contextText;");
             b.Append("var cp=Math.max(0,Math.min(100,Number(s.raw.contextPercent)||0));$('ctxFill').style.width=cp+'%';");
             b.Append("$('ctxFill').style.background=cp>85?'var(--warn)':'linear-gradient(90deg,#6b92ff,#69e2d2)';$('ctxTrack').setAttribute('aria-valuenow',String(cp));");
-            b.Append("$('tok').textContent=s.display.input+' / '+s.display.output;");
+            b.Append("$('tok').textContent=s.display.input+' / '+s.display.output+(s.raw.totalTokens==null?'':' · 共 '+s.raw.totalTokens.toLocaleString());");
             b.Append("var maxRate=1;for(var i=0;i<s.turns.length;i++){var v=s.turns[i].tokensPerSecond||0;if(v>maxRate)maxRate=v}");
             b.Append("var html='';for(var i=0;i<s.turns.length;i++){var t=s.turns[i];var w=((t.tokensPerSecond||0)/maxRate)*100;");
             b.Append("html+='<tr><td>#'+t.index+'</td><td>'+t.steps+'</td><td>'+dur(t.llmMs)+'</td><td>'");
@@ -479,16 +482,20 @@ namespace CcckyHud
               $('day').textContent=d.date+(d.errors?' · 部分文件未能统计':'');
               ['din','dcache','dout','dcount'].forEach(function(k){$(k).textContent=d[k].toLocaleString()})
             }).catch(function(){$('day').textContent='暂时无法更新'}).then(function(){setTimeout(daily,30000)})}daily();");
-            b.Append("var listRequest=0,detailRequest=0;function loadSessions(){var ticket=++listRequest;fetch('/api/sessions').then(function(r){return r.json()}).then(function(d){");
-            b.Append("if(ticket!==listRequest)return;if(!d.ok||!d.rows||!d.rows.length){$('sessions').innerHTML='<tr><td colspan=\"9\" class=\"empty-cell\">还没有历史会话</td></tr>';return}");
-            b.Append("var h='';for(var i=0;i<d.rows.length;i++){var r=d.rows[i];");
-            b.Append("h+='<tr class=\"row'+(r.current?' cur':'')+'\" data-id=\"'+esc(r.id)+'\" tabindex=\"0\"><td>'+esc((r.title&&r.title!==r.id)?r.title:r.id.slice(0,8))+'<br><small class=hint>'+esc(r.phase||'—')+'</small>'+'</td>';");
-            b.Append("h+='<td style=\"text-align:left;color:var(--dim)\">'+esc(r.cwd||'?')+'</td><td>'+ago(r.ageMs)+'</td>';");
-            b.Append("if(!r.ok){h+='<td colspan=\"5\" class=\"empty-cell\">读取失败</td></tr>';continue}");
-            b.Append("h+='<td>'+esc(r.model||'—')+(r.effort?' · '+esc(r.effort):'')+'</td><td>'+r.steps+'</td>';");
-            b.Append("h+='<td>'+(r.tokensPerSecond==null?'\\u2014':Math.round(r.tokensPerSecond*10)/10)+'</td>';");
-            b.Append("h+='<td>'+(r.cacheHitPercent==null?'\\u2014':r.cacheHitPercent+'%')+'</td>';");
-            b.Append("h+='<td>'+(r.contextPercent==null?'\\u2014':r.contextPercent+'%')+'</td><td>'+Number(r.outputTokens).toLocaleString()+'</td></tr>'}");
+            b.Append("var pageNo=1,listRequest=0,detailRequest=0;function loadSessions(target){var ticket=++listRequest;fetch('/api/sessions?page='+(target||pageNo)).then(function(r){return r.json()}).then(function(d){");
+            b.Append("if(ticket!==listRequest)return;pageNo=d.page||1;$('pager').hidden=!(d.pages>1);$('prevPage').disabled=pageNo<=1;$('nextPage').disabled=pageNo>=d.pages;$('pageCount').textContent=pageNo+' / '+(d.pages||1);if(target)$('sessionsTable').scrollIntoView({block:'start'});if(!d.ok||!d.rows||!d.rows.length){$('sessions').innerHTML='<tr><td colspan=\"8\" class=\"empty-cell\">还没有历史会话</td></tr>';return}");
+            b.Append("var h='';");
+            b.Append("function attr(v){return esc(v).replace(/\"/g,'&quot;')}");
+            b.Append("function metric(label,v){return '<td data-label=\"'+label+'\">'+esc(v)+'</td>'}");
+            b.Append("function num(n){return n==null?'—':Number(n).toLocaleString('en-US')}");
+            b.Append("for(var i=0;i<d.rows.length;i++){var r=d.rows[i];var title=r.title&&r.title!==r.id?r.title:r.id.slice(0,8);");
+            b.Append("h+='<tr class=\"row'+(r.current?' cur':'')+'\" data-id=\"'+attr(r.id)+'\" tabindex=\"0\"><td><strong>'+esc(title)+'</strong>';");
+            b.Append("h+='<small>'+esc(r.phase||'—')+' · '+esc(ago(r.ageMs))+'</small><small class=\"cwd\" title=\"'+attr(r.cwd||'')+'\">'+esc(r.cwd||'—')+'</small></td>';");
+            b.Append("if(!r.ok){h+='<td colspan=\"7\" class=\"empty-cell\">读取失败</td></tr>';continue}");
+            b.Append("h+=metric('模型',(r.model||'—')+(r.effort?' · '+r.effort:''))+metric('步数',r.steps);");
+            b.Append("h+=metric('tok/s',r.tokensPerSecond==null?'—':Math.round(r.tokensPerSecond*10)/10);");
+            b.Append("h+=metric('缓存',r.cacheHitPercent==null?'—':r.cacheHitPercent+'%')+metric('上下文',r.contextPercent==null?'—':r.contextPercent+'%');");
+            b.Append("h+=metric('输出',num(r.outputTokens))+'<td data-label=\"总 Token\" title=\"输入 '+num(r.inputTokens)+' · 输出 '+num(r.outputTokens)+'\">'+num(r.totalTokens)+'</td></tr>'}");
             b.Append("$('sessions').innerHTML=h;var rows=document.querySelectorAll('#sessions tr.row');");
             b.Append("for(var i=0;i<rows.length;i++){(function(el){el.onclick=function(){showSession(el.getAttribute('data-id'))};");
             b.Append("el.onkeydown=function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();showSession(el.getAttribute('data-id'))}}})(rows[i])}");
@@ -496,7 +503,7 @@ namespace CcckyHud
             b.Append("fetch('/api/session?id='+encodeURIComponent(id)).then(function(r){return r.json()}).then(function(s){");
             b.Append("if(ticket!==detailRequest||!viewingHistory)return;render(s);$('sessionsHint').textContent=s.ok?'正在查看历史会话':s.message}).catch(function(){if(ticket!==detailRequest||!viewingHistory)return;backToLive();$('sessionsHint').textContent='历史会话加载失败，已返回实时监控'})}");
             b.Append("function backToLive(){++detailRequest;viewingHistory=false;$('back').style.display='none';$('sessionsHint').textContent='';");
-            b.Append("if(lastLive)render(lastLive);loadSessions()}$('back').onclick=backToLive;loadSessions();setInterval(function(){if(!document.hidden&&!document.body.classList.contains('reports'))loadSessions()},10000);");
+            b.Append("if(lastLive)render(lastLive);loadSessions()}$('back').onclick=backToLive;$('prevPage').onclick=function(){loadSessions(pageNo-1)};$('nextPage').onclick=function(){loadSessions(pageNo+1)};loadSessions();setInterval(function(){if(!document.hidden&&!document.body.classList.contains('reports'))loadSessions()},10000);");
             b.Append("</script></body></html>");
             return b.ToString();
         }

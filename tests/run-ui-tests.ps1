@@ -9,7 +9,7 @@ if (-not (Test-Path -LiteralPath $csc)) { throw 'The .NET Framework C# compiler 
 $tempExe = Join-Path $env:TEMP ('codex-usage-hud-ui-tests-' + [Guid]::NewGuid().ToString('N') + '.exe')
 $sources = @(
     'Insights.cs', 'Metrics.cs', 'Sessions.cs', 'DesktopSessions.cs', 'HudState.cs', 'Dashboard.cs', 'BarForm.cs',
-    'TrayApp.cs', 'AppSettings.cs', 'SettingsForm.cs', 'SessionLibrary.cs', 'Program.cs'
+    'TrayApp.cs', 'HudUpdate.cs', 'AppSettings.cs', 'SettingsForm.cs', 'SessionLibrary.cs', 'Program.cs'
 ) | ForEach-Object { Join-Path $root ('src\' + $_) }
 $sources += Join-Path $root 'tests\UiTests.cs'
 $cscArgs = @(

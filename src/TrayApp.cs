@@ -9,7 +9,7 @@ using System.Windows.Forms;
 
 namespace CcckyHud
 {
-    public class HudContext : ApplicationContext
+    public partial class HudContext : ApplicationContext
     {
         readonly BarForm _bar;
         readonly Dashboard _dash;
@@ -33,6 +33,7 @@ namespace CcckyHud
             _exePath = exePath;
 
             _bar.QuitRequested = Quit;
+            _bar.UpdateRequested = delegate { CheckUpdates(true); };
             _bar.SettingsRequested = ShowSettings;
             _bar.HideRequested = delegate { SetBarVisible(false); };
             _bar.ToggleRequested = delegate { SetBarVisible(!_bar.Visible); };
@@ -41,7 +42,7 @@ namespace CcckyHud
             BuildTray();
 
             _tick.Interval = 2000;
-            _tick.Tick += delegate { RefreshTrayText(); CheckAlert(); };
+            _tick.Tick += delegate { RefreshTrayText(); CheckAlert(); if (DateTime.UtcNow >= _nextCheck) CheckUpdates(false); };
             _tick.Start();
 
             if (_settings.ShowBar) _bar.Show(); else _bar.Hide();
@@ -250,6 +251,8 @@ namespace CcckyHud
 
         public void Quit()
         {
+            if (_closing) return;
+            _closing = true;
             Log.Line("quit requested");
             _tick.Stop();
             _tray.Visible = false;

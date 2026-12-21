@@ -55,9 +55,9 @@ for (const [name, path] of [['dashboard', '/'], ['compact', '/?compact=1']]) {
     continue;
   }
 
-  const match = html.match(/<script>([\s\S]*?)<\/script>/);
+  const scripts = Array.from(html.matchAll(/<script>([\s\S]*?)<\/script>/g), m => m[1]).join('\n;\n');
   const file = join(tmpdir(), `check-pages-${name}.js`);
-  writeFileSync(file, match[1]);
+  writeFileSync(file, scripts);
   try {
     execFileSync(process.execPath, ['--check', file], { stdio: 'pipe' });
   } catch (err) {
@@ -68,13 +68,13 @@ for (const [name, path] of [['dashboard', '/'], ['compact', '/?compact=1']]) {
   }
 
   // The page is useless if the renderer never gets wired up.
-  if (!/EventSource\('\/api\/stream'\)/.test(match[1]) || !/function render\(/.test(match[1])) {
+  if (!/EventSource\('\/api\/stream'\)/.test(scripts) || !/function render\(/.test(scripts)) {
     console.log(`FAIL  ${name}: script is missing the stream wiring or render()`);
     failures += 1;
     continue;
   }
 
-  console.log(`ok    ${name} (${html.length} bytes, JS ${match[1].length} bytes parses)`);
+  console.log(`ok    ${name} (${html.length} bytes, JS ${scripts.length} bytes parses)`);
 }
 
 if (failures > 0) {

@@ -9,7 +9,7 @@ if (-not (Test-Path -LiteralPath $csc)) { throw 'The .NET Framework C# compiler 
 $tempExe = Join-Path $env:TEMP ('codex-usage-hud-desktop-tests-' + [Guid]::NewGuid().ToString('N') + '.exe')
 $sources = @(
     'Insights.cs', 'Metrics.cs', 'Sessions.cs', 'HudState.cs', 'Dashboard.cs', 'BarForm.cs',
-    'TrayApp.cs', 'AppSettings.cs', 'SettingsForm.cs', 'SessionLibrary.cs', 'Program.cs'
+    'TrayApp.cs', 'HudUpdate.cs', 'AppSettings.cs', 'SettingsForm.cs', 'SessionLibrary.cs', 'Program.cs'
 ) | ForEach-Object { Join-Path $root ('src\' + $_) }
 $sources += Join-Path $root 'tests\DesktopTests.cs'
 if (Test-Path (Join-Path $root 'src\DesktopSessions.cs')) { $sources += Join-Path $root 'src\DesktopSessions.cs' }
@@ -26,7 +26,7 @@ try {
     & $csc $cscArgs
     if ($LASTEXITCODE -ne 0) { throw "Sync test compilation failed with exit code $LASTEXITCODE." }
     $failed = @()
-    foreach ($scenario in @('accuracy', 'window', 'limited', 'partial', 'names', 'focus', 'rotation', 'oldlog', 'prefix', 'activity-title', 'history-title')) {
+    foreach ($scenario in @('updates', 'accuracy', 'window', 'limited', 'partial', 'names', 'focus', 'rotation', 'oldlog', 'prefix', 'activity-title', 'history-title')) {
         & $tempExe $scenario
         if ($LASTEXITCODE -ne 0) { $failed += $scenario }
     }

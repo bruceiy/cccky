@@ -35,7 +35,9 @@ namespace CcckyHud
             CacheWriteInputTokens += Json.L(u, "cache_write_input_tokens");
             OutputTokens += Json.L(u, "output_tokens");
             ReasoningOutputTokens += Json.L(u, "reasoning_output_tokens");
-            TotalTokens += Json.L(u, "total_tokens");
+            long total = Json.L(u, "total_tokens");
+            TotalTokens += total > 0 ? total : Json.L(u, "input_tokens")
+                + Json.L(u, "cache_write_input_tokens") + Json.L(u, "output_tokens");
         }
     }
 

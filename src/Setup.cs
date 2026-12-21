@@ -19,7 +19,7 @@ namespace CcckyHud.Setup
         const string AppId = "cccky-codex-hud";
         const string AppExeName = "cccky codex悬浮窗.exe";
         const string DisplayName = "cccky codex悬浮窗";
-        const string Version = "3.1.6";
+        const string Version = "3.1.7";
         const string ResourceName = "AppExe";
 
         static readonly string InstallDir = Path.Combine(
@@ -85,7 +85,7 @@ namespace CcckyHud.Setup
                 f.Font = new Font("Microsoft YaHei UI", 13f, GraphicsUnit.Pixel);
 
                 Label title = new Label();
-                title.Text = "cccky Codex 悬浮窗   3.1.6";
+                title.Text = "cccky Codex 悬浮窗   3.1.7";
                 f.BackColor=Color.FromArgb(15,22,38);f.ForeColor=Color.White;
                 using(var stream=Assembly.GetExecutingAssembly().GetManifestResourceStream("Mark"))
                 using(var pic=Image.FromStream(stream))

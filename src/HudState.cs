@@ -456,6 +456,7 @@ namespace CcckyHud
             b.Append("\"effectiveTokensPerSecond\":").Append(NumN(eff)).Append(',');
             b.Append("\"cacheHitPercent\":").Append(NumN(s.CacheHitPercent)).Append(',');
             b.Append("\"inputTokens\":").Append(s.BilledInputTokens).Append(',');
+            b.Append("\"totalTokens\":").Append(s.Totals.TotalTokens).Append(',');
             b.Append("\"outputTokens\":").Append(s.Totals.OutputTokens).Append(',');
             b.Append("\"cachedInputTokens\":").Append(s.Totals.CachedInputTokens).Append(',');
             b.Append("\"contextPercent\":").Append(s.ContextPercent.HasValue ? s.ContextPercent.Value.ToString(CultureInfo.InvariantCulture) : "null").Append(',');

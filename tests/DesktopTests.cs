@@ -26,7 +26,8 @@ namespace CcckyHud
             {
                 using (Fixture f = new Fixture())
                 {
-                    if (args[0] == "window") WindowSelection(f);
+                    if (args[0] == "updates") Updates(f);
+                    else if (args[0] == "window") WindowSelection(f);
                     else if (args[0] == "accuracy") Accuracy(f);
                     else if (args[0] == "limited") Limited(f);
                     else if (args[0] == "partial") PartialAndRestart(f);
@@ -92,6 +93,11 @@ namespace CcckyHud
             File.SetLastWriteTimeUtc(a,DateTime.UtcNow.AddSeconds(3));
             var updated=SessionLibrary.Find(A).Metrics;
             Check(updated.TurnList[0].Usage.OutputTokens==30,"same-size replacement");
+            Check(updated.Totals.TotalTokens==130,"input + output fallback");
+            var usage = new TokenUsage();
+            usage.Add(new Dictionary<string,object>{{"input_tokens",100},{"cached_input_tokens",90},{"output_tokens",20},{"reasoning_output_tokens",10}});
+            usage.Add(new Dictionary<string,object>{{"input_tokens",10},{"total_tokens",15}});
+            Check(usage.TotalTokens==135,"never count cache hits or reasoning twice");
             Check(updated.Totals.OutputTokens==30,"step totals fallback");
             File.AppendAllText(a,"{\"type\":\"event_msg\",\"payload\":{\"type\":\"token_count\",\"info\":{\"total_token_usage\":{\"output_tokens\":37}}}}\n");
             Check(SessionLibrary.Find(A).Metrics.Totals.OutputTokens==37,"snapshot replaces step totals");
@@ -227,9 +233,18 @@ namespace CcckyHud
 
         static void HistoryRowsExposeFormalTitle(Fixture f)
         {
-            f.Rollout(A, 10);
+            string original = f.Rollout(A, 10);
+            File.Move(original, Path.ChangeExtension(original, null) + "_" + B + ".jsonl");
             Thread.Sleep(1100);
             List<SessionRow> rows = SessionLibrary.Recent(12, null);
+            f.Rollout(B, 20);
+            Thread.Sleep(1100);
+            int page = 1, pages;
+            var first = SessionLibrary.Page(1, ref page, out pages);
+            Check(pages == 2 && first.Count==1, "two history pages");
+            page = int.MaxValue;
+            var second = SessionLibrary.Page(1, ref page, out pages);
+            Check(page==2 && second[0].Id!=first[0].Id, "clamp page and load distinct sessions");
             Check(rows.Count > 0, "history rows should include the fixture session");
             SessionRow row = null;
             foreach (SessionRow candidate in rows) if (candidate.Metrics != null && candidate.Metrics.SessionId == A) { row = candidate; break; }
@@ -239,6 +254,37 @@ namespace CcckyHud
         }
 
         static void Equal(string expected, string actual, string why) { Check(expected == actual, why + " (expected=" + expected + ", actual=" + actual + ")"); }
+        static void Updates(Fixture f)
+        {
+            byte[] bytes = File.ReadAllBytes(Assembly.GetExecutingAssembly().Location);
+            string digest;
+            using (var sha = System.Security.Cryptography.SHA256.Create())
+                digest = BitConverter.ToString(sha.ComputeHash(bytes)).Replace("-", "");
+            var release = HudUpdate.Parse(HudUpdate.Current.ToString(3) + " " + digest);
+            Check(release.Version == HudUpdate.Current, "same version");
+            try { HudUpdate.Parse("3.1.8 http://invalid"); throw new Exception("bad manifest"); }
+            catch (InvalidDataException) { }
+            string exe = Path.Combine(f.Home, "test.exe");
+            Directory.CreateDirectory(f.Home);
+            File.WriteAllText(exe, "original");
+            try { release.StageBytes(exe, new byte[2]); throw new Exception("bad hash"); }
+            catch (InvalidDataException) { }
+            var newer = HudUpdate.Parse("3.1.10 " + digest);
+            Check(newer.Version > new Version(3,1,9,0), "numeric order");
+            newer.Version = new Version(65535,0,0,0);
+            try { newer.StageBytes(exe, bytes); throw new Exception("bad assembly version"); }
+            catch (InvalidDataException) { }
+            string staged = release.StageBytes(exe, bytes);
+            try { newer.Replace(exe, staged, delegate { throw new IOException("launch failed"); }); }
+            catch (IOException) { }
+            Check(File.ReadAllText(exe)=="original" && !File.Exists(staged), "rollback");
+            staged = release.StageBytes(exe, bytes);
+            bool started = false;
+            newer.Replace(exe, staged, delegate { started=true; });
+            Check(started && !File.Exists(staged), "replace and restart");
+            release.Verify(File.ReadAllBytes(exe));
+        }
+
         static void Check(bool value, string why) { if (!value) throw new Exception(why); }
 
         sealed class Fixture : IDisposable

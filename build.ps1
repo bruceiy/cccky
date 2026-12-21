@@ -43,7 +43,7 @@ if (-not (Test-Path $dist)) { New-Item -ItemType Directory -Force -Path $dist | 
 $out = Join-Path $dist ($productName + '.exe')
 
 $sources = @('Insights.cs', 'Metrics.cs', 'Sessions.cs', 'DesktopSessions.cs', 'HudState.cs', 'Dashboard.cs', 'BarForm.cs',
-    'TrayApp.cs', 'AppSettings.cs', 'SettingsForm.cs', 'SessionLibrary.cs', 'Program.cs') |
+    'TrayApp.cs', 'HudUpdate.cs', 'AppSettings.cs', 'SettingsForm.cs', 'SessionLibrary.cs', 'Program.cs') |
     ForEach-Object { Join-Path $root ('src\' + $_) }
 
 $cscArgs = @(

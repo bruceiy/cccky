@@ -14,7 +14,7 @@ using System.IO;
 using System.Runtime.InteropServices;
 using System.Windows.Forms;
 
-[assembly: System.Reflection.AssemblyVersion("3.1.6.0")]
+[assembly: System.Reflection.AssemblyVersion("3.1.7.0")]
 namespace CcckyHud
 {
     public class BarForm : Form
@@ -126,8 +126,19 @@ namespace CcckyHud
             };
             menu.SizeChanged+=delegate { if(menu.Width>28 && menu.Height>28)SettingsForm.Round(menu,16); };
         }
+        public Action UpdateRequested;
+        readonly System.Collections.Generic.List<ToolStripMenuItem> updateItems = new System.Collections.Generic.List<ToolStripMenuItem>();
+        public void UpdateLabel(string label)
+        {
+            foreach (var item in updateItems) item.Text = label;
+        }
+
         public void AddOptions(ContextMenuStrip menu)
         {
+            var update = new ToolStripMenuItem("检查更新…");
+            update.Click += delegate { if (UpdateRequested != null) UpdateRequested(); };
+            updateItems.Add(update);
+            menu.Items.Add(update);
             var fold = new ToolStripMenuItem("极简模式 · 悬停展开");
             var alert = new ToolStripMenuItem("当前会话提醒");
             var active = new ToolStripMenuItem("跟随最近活跃会话");
